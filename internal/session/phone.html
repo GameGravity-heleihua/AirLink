@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7ff">
+<title>AirLink · 局域网投屏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7ff;color:#152347;font-family:system-ui,"PingFang SC",sans-serif;line-height:1.6}
+main{max-width:460px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 23px 36px}
+header{display:flex;align-items:center;gap:10px;font-weight:760;font-size:21px;letter-spacing:-.6px}
+header small{font-size:12px;color:#516282;font-weight:500;margin-left:auto;letter-spacing:0}
+svg{display:block}
+.stage{margin:50px auto 27px;width:144px;height:120px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at center,#d9e5ff,transparent 72%)}
+.stage:before{content:"";position:absolute;width:90px;height:90px;border:1px solid #c8d9ff;border-radius:50%;z-index:-1;animation:ring 2.8s ease-out infinite}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.8);opacity:0}}
+h1{font-size:27px;letter-spacing:-1px;line-height:1.35;margin:0;text-align:center}p{font-size:15px;color:#586985;text-align:center;margin:12px 0 0}
+section{margin:26px 0 20px;background:white;border:1px solid #e1e8fa;border-radius:22px;padding:18px 20px;box-shadow:0 9px 26px #24376607}
+.line{display:flex;align-items:flex-start;gap:13px;font-size:15px;padding:9px 0}b{font-weight:650}
+.num{border-radius:100%;font:bold 13px/24px system-ui;color:#255cff;background:#ebf1ff;flex:0 0 24px;text-align:center}
+#name{color:#2157ef;overflow-wrap:anywhere}
+button{width:100%;display:block;border:0;margin:14px 0;border-radius:15px;min-height:50px;font-size:16px;font-weight:600;color:white;background:#285cf6}
+button:active{transform:scale(.98)}button.alt{color:#375078;background:#e7edfc}button[disabled]{opacity:.6}button[hidden],section[hidden]{display:none}
+footer{color:#6a7997;text-align:center;font-size:12px;margin-top:28px}
+@media(prefers-reduced-motion:reduce){.stage:before{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg width="34" height="34" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#285cf6"/><path d="M7 15V10Q7 8 9 8H27Q29 8 29 10V23Q29 25 27 25H21M7 20A8 8 0 0 1 15 28M7 25A3 3 0 0 1 10 28" stroke="#fff" stroke-width="2.7" stroke-linecap="round"/></svg>
+AirLink<small>局域网投屏</small></header>
+<div class="stage">
+<svg viewBox="0 0 144 112" width="144" height="112" fill="none">
+<rect x="26" y="16" width="108" height="70" rx="10" fill="#3668fa"/>
+<rect x="31" y="21" width="98" height="60" rx="6" fill="#f9fbff"/>
+<path d="M80 87V96M61 97H99" stroke="#3668fa" stroke-width="5" stroke-linecap="round"/>
+<rect x="8" y="37" width="42" height="70" rx="9" fill="#1d3263" stroke="#fff" stroke-width="3"/>
+<path d="M24 44H34M25 99H33" stroke="#fff" stroke-width="2.7" stroke-linecap="round"/>
+<path d="M59 60H85L74 49M85 60L74 71" stroke="#346bff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="121" cy="24" r="13" fill="#13b38c" stroke="white" stroke-width="3"/><path d="M116 24L120 28L127 20" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</div>
+<h1 id="heading" role="status">正在连接电脑</h1><p id="message">请保持手机和电脑在同一个局域网</p>
+<section id="guide" hidden>
+<div class="line"><span class="num">1</span><div id="step1"></div></div>
+<div class="line"><span class="num">2</span><div><span id="step2"></span><b id="name"></b></div></div>
+</section>
+<button id="stop" class="alt" hidden>取消连接</button>
+<button id="retry" hidden>重新连接</button>
+<footer>免安装 · 免登录 · 画面仅传到这台电脑</footer>
+<noscript>请在手机系统浏览器中打开，允许本页运行 JavaScript。</noscript>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const key=location.hash.slice(1);
+let timer,stopped=false,current=0,claimed=false;
+function display(heading,note,a='',b='',name=''){
+  el('heading').textContent=heading;
+  el('message').textContent=note;
+  el('guide').hidden=!a;
+  el('step1').textContent=a;
+  el('step2').textContent=b;
+  el('name').textContent=name;
+}
+function finish(heading,note){
+ stopped=true;clearTimeout(timer);current++;
+ ['stop','retry'].forEach(id=>el(id).hidden=true);
+ display(heading,note);
+}
+function paint(data){
+ const s=data.phase;
+ el('stop').hidden=false;
+ el('stop').textContent=s==='playing'?'停止投屏':s==='failed'?'结束本次连接':'取消连接';
+ el('retry').hidden=true;
+ if(s==='pairing'){
+   display('首次授权','ADB 免安装投屏需要你允许这台电脑调试手机。','打开设置 → 更多设置 → 开发者选项 → 无线调试。','选择「使用二维码配对设备」，扫描电脑上的新码。');
+ }else if(s==='connecting'){
+   display('正在接收画面',data.note||'请解锁手机，并保持无线调试开启。');
+ }else if(s==='playing'){
+   const size=data.width&&data.height?data.width+' × '+data.height:'';
+   const fps=data.sampled?'  ·  '+data.fps+' fps':'';
+   display('正在投屏',size+fps+'  ·  '+data.name);
+ }else if(s==='failed'){
+   display('暂时无法投屏',data.note||'请回到电脑，刷新后重新扫码。');
+ }else{finish('投屏已结束','重新扫描电脑上的新二维码即可连接。')}
+}
+async function send(path){
+ if(!key){finish('请扫码打开','用手机相机扫描电脑上的二维码。');return}
+ clearTimeout(timer);
+ const serial=++current;
+ const ac=new AbortController();
+ const timeout=setTimeout(()=>ac.abort(),4500);
+ try{
+   const r=await fetch(path,{method:'POST',headers:{'X-AirLink':key},signal:ac.signal,cache:'no-store'});
+   if(stopped||serial!==current)return;
+   if(r.status===410){finish(claimed?'投屏已结束':'二维码已失效','请回到电脑重新扫码。');return}
+   if(!r.ok){finish('连接未通过','请连接同一局域网，用手机系统浏览器重新扫码。');return}
+   if(path==='/stop'){finish('投屏已结束','你现在可以关闭此页面。');return}
+   const data=await r.json();
+   if(stopped||serial!==current)return;
+   claimed=true;paint(data);
+   if(!stopped)timer=setTimeout(()=>send('/status'),data.phase==='failed'?3500:1200);
+ }catch(e){
+   if(stopped||serial!==current)return;
+   display('电脑暂时无法访问','请检查局域网和电脑端的专用网络权限。');
+   el('retry').hidden=false;
+   el('retry').textContent='重新连接';
+ }finally{clearTimeout(timeout)}
+}
+el('stop').onclick=()=>send('/stop');
+el('retry').onclick=()=>send(claimed?'/status':'/join');
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stopped)send(claimed?'/status':'/join')});
+if(!document.hidden)send('/join');
+</script>
+</body></html>

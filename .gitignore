@@ -1,0 +1,14 @@
+.tools/
+dist/
+*.syso
+*.obj
+*.pdb
+*.user
+*.test.exe
+internal/kit/payload/*.zip
+internal/kit/payload/*.json
+internal/session/app/*.apk
+*.p12
+*.keystore
+*.jks
+*.pass

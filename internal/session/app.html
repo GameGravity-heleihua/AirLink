@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f7ff"><title>AirLink · 手机直投</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7ff;color:#14203b;font-family:system-ui,sans-serif;line-height:1.65}main{max-width:456px;margin:auto;padding:30px 24px}header{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:700;letter-spacing:-.5px}svg{flex-shrink:0}header span{margin-left:auto;font-weight:500;font-size:13px;color:#526789}article{margin:34px 0 18px;background:white;box-shadow:0 10px 40px #1b4f9b0d;padding:25px 20px;border-radius:25px}h1{margin:0;font-size:25px}p{font-size:15px;margin:11px 0 18px;color:#516482}a{color:#255df4;text-decoration:none}a.btn{display:block;border:0;border-radius:15px;background:#255df4;font-weight:bold;font-size:16px;text-align:center;color:white;padding:13px 18px;margin:12px 0}a#install{background:#edf3ff;color:#255df4}small,footer{color:#61718d;font-size:13px}footer{text-align:center}#host{font-weight:650;color:#255df4}#hint{margin:15px 0 0}a[hidden]{display:none}
+</style></head>
+<body><main><header><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#255df4"/><path d="M7 15V9H29V24H21M7 20A8 8 0 0 1 15 28M7 25A3 3 0 0 1 10 28" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>AirLink<span>手机直投</span></header>
+<article><h1>把屏幕投到这台电脑</h1><p>接收地址为 <span id="host"></span>。请核对它与电脑左下角的地址一致。</p>
+<a id="open" class="btn" hidden>打开 AirLink 投屏</a>
+<a id="install" class="btn" href="/AirLink.apk" download>下载安卓安装包 · v1.4.0</a>
+<p id="hint">首次安装或覆盖更新后，打开 AirLink 扫电脑上的码。选择共享范围并确认后，电脑会自动检测屏幕和共享区域的尺寸。</p></article>
+<footer>无需账号 · 不用开启调试 · 视频仅在局域网传输</footer></main>
+<script>
+const code=location.hash.slice(1), openLink=document.getElementById('open');
+document.getElementById('host').textContent=location.hostname;
+if(/^AL1\.[A-Z2-7]{26}\.[A-Za-z0-9_-]{43}$/.test(code)&&/^[0-9.]+:[0-9]+$/.test(location.host)){
+ openLink.hidden=false;openLink.href='airlink://'+location.host+'/app#'+code;
+ openLink.onclick=()=>document.getElementById('hint').textContent='若浏览器未能打开，请直接在 AirLink 中再次扫描电脑上的二维码。';
+}
+</script></body></html>
